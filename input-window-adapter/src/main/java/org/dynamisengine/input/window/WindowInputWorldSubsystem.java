@@ -1,21 +1,20 @@
 package org.dynamisengine.input.window;
 
+import java.util.Optional;
+import java.util.Set;
+import org.dynamisengine.core.lifecycle.DynamisInitException;
+import org.dynamisengine.core.lifecycle.DynamisSubsystem;
+import org.dynamisengine.core.lifecycle.DynamisTickException;
+import org.dynamisengine.core.lifecycle.InitContext;
+import org.dynamisengine.core.lifecycle.SubsystemHealth;
+import org.dynamisengine.core.lifecycle.TickContext;
+import org.dynamisengine.core.lifecycle.WorldTelemetrySnapshot;
+import org.dynamisengine.input.api.frame.InputFrame;
 import org.dynamisengine.input.core.DefaultInputProcessor;
 import org.dynamisengine.input.core.InputDeviceManager;
-import org.dynamisengine.input.api.frame.InputFrame;
 import org.dynamisengine.window.api.InputEvent;
 import org.dynamisengine.window.api.WindowEvents;
 import org.dynamisengine.window.glfw.GlfwWindowSubsystem;
-import org.dynamisengine.worldengine.api.WorldContext;
-import org.dynamisengine.worldengine.api.lifecycle.DynamisInitException;
-import org.dynamisengine.worldengine.api.lifecycle.DynamisShutdownException;
-import org.dynamisengine.worldengine.api.lifecycle.DynamisTickException;
-import org.dynamisengine.worldengine.api.telemetry.SubsystemHealth;
-import org.dynamisengine.worldengine.api.telemetry.WorldTelemetrySnapshot;
-import org.dynamisengine.worldengine.runtime.subsystem.WorldSubsystem;
-
-import java.util.Optional;
-import java.util.Set;
 
 /**
  * Input subsystem that reads real events from a GlfwWindowSubsystem.
@@ -24,7 +23,7 @@ import java.util.Set;
  * Feeds real InputEvents into the InputProcessor each tick, producing an
  * InputFrame that games can consume.
  */
-public final class WindowInputWorldSubsystem implements WorldSubsystem {
+public final class WindowInputWorldSubsystem implements DynamisSubsystem {
 
     private final GlfwWindowSubsystem windowSubsystem;
     private final DefaultInputProcessor processor;
@@ -40,18 +39,19 @@ public final class WindowInputWorldSubsystem implements WorldSubsystem {
         this.deviceManager = new InputDeviceManager(4);
     }
 
-    @Override public String name() { return WorldTelemetrySnapshot.INPUT; }
+    @Override public String subsystemName() { return WorldTelemetrySnapshot.INPUT; }
     @Override public Set<String> dependencies() { return Set.of("Window"); }
 
     @Override
-    public void initialize(WorldContext context) throws DynamisInitException {
+    public void initialize(InitContext context) throws DynamisInitException {
         initialized = true;
     }
 
     @Override public void start() {}
 
     @Override
-    public void tick(long tick, float deltaSeconds) throws DynamisTickException {
+    public void tick(TickContext context) throws DynamisTickException {
+        long tick = context.tickNumber();
         lastTick = tick;
         deviceManager.beginTick();
 
@@ -69,8 +69,8 @@ public final class WindowInputWorldSubsystem implements WorldSubsystem {
 
     @Override
     public SubsystemHealth health() {
-        if (!initialized) return SubsystemHealth.absent(name());
-        return SubsystemHealth.healthy(name(), lastTick);
+        if (!initialized) return SubsystemHealth.absent(subsystemName());
+        return SubsystemHealth.healthy(subsystemName(), lastTick);
     }
 
     @Override
